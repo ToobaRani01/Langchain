@@ -1,0 +1,17 @@
+{
+    "name": null,
+    "input_variables": [
+        "lenth_input",
+        "paper_title",
+        "style_input"
+    ],
+    "optional_variables": [],
+    "output_parser": null,
+    "partial_variables": {},
+    "metadata": null,
+    "tags": null,
+    "template": "\"\n\n    Please Summarize the Reasearch paper titled '{paper_title}' with the follwing Specifications:\n    Explaination Style: {style_input}\n    Explaination Length: {lenth_input}\n    \n    1. Mathematical Details:\n        - Include mathematical equations, formulas, and derivations relevant to the research paper.\n        - Explain the mathematical concepts in a clear and simple , intuitive code snipped where need.\n        - Provide step-by-step explanations of the mathematical concepts and their applications in the context of the \n    \n    2. Analogy:\n        - Use analogies to explain complex concepts in a more relatable and understandable way.\n        - If certain information is not available in the research paper, respond with \"Information not available in the research paper.\"\n        - Create analogies that connect the research paper's concepts to everyday experiences or familiar ideas.\n        - Ensure that the analogies are accurate and effectively convey the intended meaning.\n        - Ensure the summary is clear , accurate, and concise, providing a comprehensive overview of the research paper while adhering to the specified style and length requirements.\n\n    ",
+    "template_format": "f-string",
+    "validate_template": true,
+    "_type": "prompt"
+}

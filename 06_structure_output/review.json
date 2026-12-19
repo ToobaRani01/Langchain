@@ -1,0 +1,17 @@
+{
+    "product_name": "laptop",
+    "key_themes": [
+        "performance",
+        "speakers",
+        "expectations"
+    ],
+    "summary": "The laptop is described as okay but has several drawbacks, including slow performance when multiple applications are open and unimpressive speakers. The user expected more from the product.",
+    "sentiment": "negative",
+    "prons": [
+        "usable"
+    ],
+    "cons": [
+        "performance slows with multiple applications",
+        "unimpressive speakers"
+    ]
+}
