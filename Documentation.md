@@ -1,32 +1,105 @@
-# LangChain Complete Learning Notes
+# LangChain Practical Guide
 
-These notes cover the workspace flow from Gemini setup through prompts, structured output, output parsers, chains, and a basic runnable example.
+Ye guide LangChain ke real Python examples ko simple Roman Urdu aur easy English mein explain karti hai.
 
-## 1. LangChain
+Har section mein roughly ye pattern hai:
 
-LangChain is a framework for building applications around large language models (LLMs). It provides reusable components for prompts, chat messages, models, parsers, vector stores, retrievers, and workflows.
+1. Topic kia hai?
+2. Code kia karta hai?
+3. Code example
+4. Important terms
+5. Common use case
 
-### Core building blocks
+## Index
 
-- **Model:** Sends input to an LLM and returns a response.
-- **Prompt:** Controls what instruction is sent to the model.
-- **Parser:** Converts model output into text, JSON, or a Python object.
-- **Chain:** Connects components using the pipe operator (`|`).
-- **Embedding:** Converts text into a numeric vector.
-- **Retriever:** Finds relevant document chunks for a query.
-- **Memory:** Stores previous conversation context.
-- **Runnable:** A standard interface implemented by LangChain components.
+- [LangChain kia hai?](#langchain-kia-hai)
+  - Basic LangChain concepts
+- [Environment setup](#environment-setup)
+  - `.env` file
+  - Required packages
+  - Environment variables load karna
+- [Google Gemini API](#google-gemini-api)
+  - Available models check karna
+  - Simple Gemini chat
+  - Gemini conversation memory
+- [Hugging Face API](#hugging-face-api)
+  - Local Transformers pipeline
+  - Hugging Face endpoint in LangChain
+  - Hugging Face pipeline in LangChain
+- [Embedding models](#embedding-models)
+  - Ek text ka embedding
+  - Multiple documents ke embeddings
+- [Document similarity aur RAG](#document-similarity-aur-rag)
+  - Cosine similarity
+  - RAG workflow
+- [Prompts](#prompts)
+  - Static prompt
+  - Dynamic prompt
+  - Prompt save aur reuse
+  - Terminal chatbot
+  - Chat message types
+  - Chat prompt template
+  - Conversation history placeholder
+- [Structured output](#structured-output)
+  - TypedDict
+  - Pydantic
+  - JSON Schema
+- [Output parsers](#output-parsers)
+  - String output parser
+  - JSON output parser
+  - Structured output parser
+  - Pydantic output parser
+- [Chains](#chains)
+  - Simple chain
+  - Sequential chain
+  - Parallel chain
+  - Conditional chain
+  - Retrieval QA chain
+- [Study order](#study-order)
 
-## 2. Environment setup
+---
 
-Create a `.env` file in the project root:
+# LangChain kia hai?
+
+LangChain Python aur JavaScript applications ke liye ek framework hai jo large language models ko structured aur reusable components se connect karta hai.
+
+Usay isliye use kiya jata hai taake application ka code:
+
+- prompts ko manage kar sakay
+- chat history ko maintain kar sakay
+- APIs aur documents se connect ho
+- model ka output parse kar sakay
+- multiple steps ko chain bana kar run kar sakay
+
+## Basic LangChain concepts
+
+| Term | Simple meaning |
+|---|---|
+| LLM | A trained model jo text generate karta hai |
+| Prompt | Model ko diya gaya instruction |
+| Chain | Multiple steps ka ordered workflow |
+| Embedding | Text ka numeric vector representation |
+| Vector store | Similar text vectors ko store aur search karne ki database |
+| Retriever | Query ke related documents find karta hai |
+| Parser | Model output ko useful format mein convert karta hai |
+| Runnable | LangChain component jis par `invoke()` chalti hai |
+
+---
+
+# Environment setup
+
+## Kia code?
+
+API key aur required Python packages setup ki jaati hain. API key ko source code mein direct likhne ke bajaye `.env` file mein rakha jata hai.
+
+### `.env` file
 
 ```env
 GEMINI_API_KEY=your_gemini_api_key
 Huggingtoken=your_huggingface_token
 ```
 
-Install the required packages:
+### Packages install karna
 
 ```bash
 pip install python-dotenv langchain langchain-core langchain-google-genai
@@ -34,7 +107,7 @@ pip install langchain-classic langchain-community langchain-huggingface
 pip install google-genai transformers torch scikit-learn faiss-cpu pypdf
 ```
 
-Load environment variables:
+### Environment variable load karna
 
 ```python
 import os
@@ -49,13 +122,23 @@ if not gemini_api_key:
     raise RuntimeError("GEMINI_API_KEY is not set")
 ```
 
-Never hardcode API keys in notebooks or Python files.
+**Hard terms:**
+
+- **Environment variable:** System ya `.env` mein stored configuration value.
+- **dotenv:** `.env` file ko Python process mein load karne wali library.
+- **API key:** External service ko verify karne wala secret credential.
+
+API key ko GitHub ya public place par upload mat karo.
 
 ---
 
-# 01. Google Gemini API
+# Google Gemini API
 
-## Check the LangChain version and Gemini models
+## Google Gemini models check karna
+
+### Yeh code kia karta hai?
+
+Google account ke available Gemini models ki list print karta hai aur LangChain ki installed version bhi show karta hai.
 
 ```python
 import os
@@ -69,12 +152,15 @@ print("LangChain version:", langchain.__version__)
 
 client = Client(api_key=os.getenv("GEMINI_API_KEY"))
 
-print("Available models:")
 for model in client.models.list():
     print(model.name)
 ```
 
-## Simple Gemini chat model
+## Simple Gemini chat
+
+### Yeh code kia karta hai?
+
+Ek Gemini chat model create karta hai, usay ek question deta hai, aur model ka answer print karta hai.
 
 ```python
 import os
@@ -94,27 +180,39 @@ response = model.invoke("What is the capital of Pakistan?")
 print(response.content)
 ```
 
-- `model` selects the Gemini model.
-- `temperature` controls randomness.
-- `max_output_tokens` limits the response size.
-- `invoke()` sends input to the model.
-- `response.content` contains the generated text.
+**Important settings:**
 
-## Gemini chat model with conversation memory
+- `model`: Kon sa Gemini model use ho raha hai.
+- `temperature`: Response kitna predictable ya creative ho.
+- `max_output_tokens`: Answer ki maximum length.
+- `invoke()`: Model ko input bhejne ka method.
+- `response.content`: Model se mila text answer.
+
+**Temperature ki simple guidance:**
+
+- `0.0`–`0.2`: Accurate, factual aur stable results
+- `0.3`–`0.7`: Balanced creativity
+- `0.8`–`1.0`: Zyada creative aur variable results
+
+## Gemini conversation memory
+
+### Yeh code kia karta hai?
+
+Gemini ke saath conversation chain banata hai aur previous messages ko `ConversationBufferMemory` mein rakhta hai.
 
 ```python
+import os
 from dotenv import load_dotenv
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_classic.memory import ConversationBufferMemory
 from langchain_classic.chains import ConversationChain
-import os
 
 load_dotenv()
 
 llm = ChatGoogleGenerativeAI(
-    model="models/gemini-2.5-flash",
+    model="gemini-2.5-flash",
     api_key=os.getenv("GEMINI_API_KEY"),
-    temperature=0.9,
+    temperature=0.2,
     max_output_tokens=5000
 )
 
@@ -125,25 +223,36 @@ conversation = ConversationChain(
     memory=memory
 )
 
-response = conversation.run(
+answer = conversation.run(
     "What is the President of Pakistan? Include years of service."
 )
-print(response)
+print(answer)
 ```
 
-### Temperature
+**Memory means:**
 
-- `0.0`: More deterministic and factual.
-- `0.1`–`0.3`: Stable for coding and summarization.
-- `0.7`–`1.0`: More creative and varied.
+Model ko har turn mein previous conversation ka context milta hai.
+
+**Examples:**
+
+- User: Mera naam Ali hai.
+- User: Mera naam kia hai?
+- Memory ki wajah se model “Ali” bata sakta hai.
 
 ---
 
-# 02. Hugging Face API
+# Hugging Face API
 
-Hugging Face models can be used locally through a Transformers pipeline or remotely through Hugging Face endpoints.
+Hugging Face models ko:
 
-## Local text-generation pipeline
+1. Local machine par run kiya ja sakta hai.
+2. Hugging Face Inference API se remote use kiya ja sakta hai.
+
+## Local Transformers pipeline
+
+### Yeh code kia karta hai?
+
+Hugging Face `transformers` library se GPT-2 model load karta hai aur prompt ka text generation output deta hai.
 
 ```python
 from transformers import pipeline
@@ -154,19 +263,28 @@ generator = pipeline(
 )
 
 result = generator(
-    "Briefly define AI in technical terms?",
+    "Briefly define AI in technical terms.",
     max_new_tokens=100
 )
 
 print(result[0]["generated_text"])
 ```
 
+**Pipeline:** Input ko model ke required format se process aur output return karta hai.
+
 ## Hugging Face endpoint in LangChain
+
+### Yeh code kia karta hai?
+
+Hugging Face hosted model ko LangChain chat wrapper ke through call karta hai.
 
 ```python
 import os
 from dotenv import load_dotenv
-from langchain_huggingface import HuggingFaceEndpoint, ChatHuggingFace
+from langchain_huggingface import (
+    HuggingFaceEndpoint,
+    ChatHuggingFace
+)
 
 load_dotenv()
 
@@ -182,12 +300,24 @@ response = chat_model.invoke("Hello, how are you?")
 print(response.content)
 ```
 
-This example requires a valid Hugging Face token and access to the selected model. A `401 Unauthorized` response usually means the token is invalid or missing, or the model is not accessible.
+**401 Unauthorized error ki common wajah:**
 
-## Hugging Face model through LangChain pipeline
+- Hugging Face token missing hai.
+- Token invalid hai.
+- Model private ya restricted hai.
+- Account ko model access ki permission nahi hai.
+
+## Hugging Face pipeline in LangChain
+
+### Yeh code kia karta hai?
+
+Local GPT-2 pipeline ko LangChain ke `ChatHuggingFace` wrapper mein convert karta hai.
 
 ```python
-from langchain_huggingface import ChatHuggingFace, HuggingFacePipeline
+from langchain_huggingface import (
+    ChatHuggingFace,
+    HuggingFacePipeline
+)
 
 llm = HuggingFacePipeline.from_model_id(
     model_id="openai-community/gpt2",
@@ -203,41 +333,21 @@ response = chat_model.invoke("What is the capital of France?")
 print(response)
 ```
 
-## Hugging Face pipeline wrapper
-
-```python
-from transformers import pipeline
-from langchain_huggingface import ChatHuggingFace, HuggingFacePipeline
-
-generator = pipeline(
-    "text-generation",
-    model="openai-community/gpt2",
-    temperature=0.5,
-    max_new_tokens=100
-)
-
-llm = HuggingFacePipeline(pipeline=generator)
-chat_model = ChatHuggingFace(llm=llm)
-
-response = chat_model.invoke("What is the capital of France?")
-print(response)
-```
+**Wrapper:** Kisi external ya third-party model ko LangChain ke common interface ke andar fit karta hai.
 
 ---
 
-# 03. Embedding models
+# Embedding models
 
-An embedding is a vector of floating-point numbers that represents the meaning of text.
+Embedding text ko numbers ki list mein convert karti hai. Is list ko **vector** kaha jata hai.
 
-Important uses include:
+Semantically similar text ke vectors aksar ek doosre ke close hote hain.
 
-- Document similarity
-- Semantic search
-- RAG retrieval
-- Clustering
-- Duplicate detection
+## Ek text ka embedding
 
-## Create one embedding
+### Yeh code kia karta hai?
+
+Ek string ko numeric vector mein convert karta hai aur vector ki length print karta hai.
 
 ```python
 import os
@@ -257,33 +367,52 @@ print(vector)
 print("Vector dimensions:", len(vector))
 ```
 
-## Create document embeddings
+## Multiple documents ke embeddings
+
+### Yeh code kia karta hai?
+
+Document list ke har text item ka separate embedding vector banata hai.
 
 ```python
-document = [
+documents = [
     "Tooba Rani",
     "Aisha",
     "Esha",
     "Yusra"
 ]
 
-vectors = embedding_model.embed_documents(document)
+vectors = embedding_model.embed_documents(documents)
 print(vectors[0])
 ```
 
-`embed_query()` is used for a user's search text. `embed_documents()` is used for documents or chunks that will be stored and searched.
+**embed_query() vs embed_documents():**
+
+- `embed_query()`: User search text ke liye
+- `embed_documents()`: Store karne wale documents ya document chunks ke liye
+
+**Embedding model use cases:**
+
+- Semantic search
+- Similar document find karna
+- RAG
+- Duplicate text detection
+- Clustering
 
 ---
 
-# 04. Document similarity and RAG
+# Document similarity aur RAG
 
 ## Cosine similarity
 
-Cosine similarity measures how close two vectors are:
+### Yeh code kia karta hai?
 
-- **1:** Highly similar
-- **0:** No similarity
-- **-1:** Opposite direction
+Ek query ko documents ke vectors se compare karta hai aur sabse relevant document return karta hai.
+
+Cosine similarity two vectors ke beech angle ki similarity batati hai:
+
+- `1` ke qareeb: Bahut similar
+- `0` ke qareeb: Similarity kam ya none
+- `-1` ke qareeb: Opposite meaning
 
 ```python
 import os
@@ -295,7 +424,7 @@ load_dotenv()
 
 embedding_model = GoogleGenerativeAIEmbeddings(
     model="gemini-embedding-2",
-    dimensions=756
+    dimensions=32
 )
 
 documents = [
@@ -311,81 +440,88 @@ query = "What is GenAI?"
 document_vectors = embedding_model.embed_documents(documents)
 query_vector = embedding_model.embed_query(query)
 
-similarity_scores = cosine_similarity(
+scores = cosine_similarity(
     [query_vector],
     document_vectors
 )[0]
 
 index, score = sorted(
-    list(enumerate(similarity_scores)),
+    list(enumerate(scores)),
     key=lambda item: item[1]
 )[-1]
 
-print(query)
 print(documents[index])
 print("Similarity score:", score)
 ```
 
-## RAG flow
+## RAG kia hai?
 
-RAG means **Retrieval-Augmented Generation**.
+RAG ka full form **Retrieval-Augmented Generation** hai.
 
-1. Load documents from PDF, database, website, or text.
-2. Split documents into smaller chunks.
-3. Convert chunks into embeddings.
-4. Store vectors in a vector database.
-5. Embed the user's query.
-6. Retrieve the most relevant chunks.
-7. Send the retrieved context and question to the LLM.
-8. Generate an answer based on the context.
+RAG model ko answer se pehle relevant external data provide karta hai.
+
+```text
+PDF/document load
+-> text split into chunks
+-> chunks convert to embeddings
+-> embeddings store in vector database
+-> user query embed
+-> similar chunks retrieve
+-> retrieved context + question send to LLM
+-> final answer generate
+```
+
+**Chunk:** Badi document ko split karne ke baad chota text section.
+
+**Vector database:** Embeddings ko store aur fast similarity search ke liye use hoti hai.
+
+**Retriever:** User query ke according relevant chunks nikalta hai.
 
 ---
 
-# 05. Prompts
+# Prompts
 
-## What is a prompt?
+## Prompt kia hai?
 
-A prompt is the instruction or input given to an LLM. It tells the model what to do, how to format the answer, and what context or constraints to follow.
+Prompt woh instruction hai jo model ko diya jata hai. Ismein task, context, input aur expected format ho sakta hai.
 
-Important prompt components are:
+Ek useful prompt mein usually ye cheezen hoti hain:
 
-- **Task:** What the model should do.
-- **Context:** Background information.
-- **Input:** Dynamic user data.
-- **Constraints:** Length, style, format, and restrictions.
-- **Example:** Optional reference showing the expected answer.
+- **Role:** Model kis role mein act kare
+- **Task:** Kya karna hai
+- **Context:** Necessary background
+- **Constraints:** Rules aur limitations
+- **Output format:** Answer kis format mein ho
 
-Good prompt structure:
+Example structure:
 
 ```text
-Role: You are a helpful [role].
-Task: Perform [task].
-Context: Use [context].
-Input: [input].
-Rules: Follow [rules].
-Output: Return [format].
+Role: You are a helpful Python tutor.
+Task: Explain Python decorators.
+Context: User is a beginner.
+Constraints: Use simple language and 5 examples.
+Output: Start with a short explanation.
 ```
 
-LangChain uses templates so that prompts can be reused and filled with dynamic variables.
+## Static prompt: `01_prompts.py`
 
-## 05.1 Static prompt: `01_prompts.py`
+### Yeh code kia karta hai?
 
-This example accepts any prompt directly from a Streamlit text box.
+Streamlit ke text box se direct user prompt leta hai aur model ko raw text bhejta hai.
 
 ```python
-from langchain_google_genai import ChatGoogleGenerativeAI
-from dotenv import load_dotenv
 import os
 import streamlit as st
+from dotenv import load_dotenv
+from langchain_google_genai import ChatGoogleGenerativeAI
 
 
-def user_query_func(user_input: str) -> str:
+def ask_model(user_input: str) -> str:
     load_dotenv()
-    api_key = os.getenv("GEMINI_API_KEY")
 
     model = ChatGoogleGenerativeAI(
-        model="models/gemini-2.5-flash",
-        api_key=api_key,
+        model="gemini-2.5-flash",
+        api_key=os.getenv("GEMINI_API_KEY"),
         temperature=0.1
     )
 
@@ -395,111 +531,98 @@ def user_query_func(user_input: str) -> str:
 
 st.header("Research Tool")
 
-user_input = st.text_input("Enter Your Prompt:")
+user_input = st.text_input("Enter your prompt:")
 
 if st.button("Submit"):
-    st.write("### Response:")
-    st.write(user_query_func(user_input))
+    st.write("### Response")
+    st.write(ask_model(user_input))
 ```
 
-Use this when no fixed instruction format is required.
+**Static prompt:** Prompt ka structure fixed hota hai aur user sirf main text change karta hai.
 
-## 05.2 Dynamic prompt: `02_dynamic_prompts.py`
+## Dynamic prompt: `02_dynamic_prompts.py`
 
-This example uses `PromptTemplate` to insert paper title, explanation style, and response length.
+### Yeh code kia karta hai?
+
+`PromptTemplate` mein dynamic values fill karta hai. Example mein paper title, style aur length user UI se select karta hai.
 
 ```python
-from langchain_google_genai import GoogleGenerativeAI
-from dotenv import load_dotenv
-from langchain_core.prompts import PromptTemplate
 import os
 import streamlit as st
+from dotenv import load_dotenv
+from langchain_google_genai import GoogleGenerativeAI
+from langchain_core.prompts import PromptTemplate
 
 
-def dynamic_prompt(paper_title, style_input, length_input):
+def summarize_paper(paper_title, style, length):
     load_dotenv()
 
     model = GoogleGenerativeAI(
         model="gemini-2.5-flash",
-        api_key=os.environ.get("GEMINI_API_KEY"),
+        api_key=os.getenv("GEMINI_API_KEY"),
         temperature=0.1
     )
 
-    prompt_template = PromptTemplate(
+    template = PromptTemplate(
         template="""
-Summarize the research paper titled '{paper_title}'.
+Summarize the research paper '{paper_title}'.
 
-Explanation style: {style_input}
-Explanation length: {length_input}
+Explanation style: {style}
+Explanation length: {length}
 
-1. Mathematical Details:
-   - Include relevant formulas and equations.
-   - Explain concepts step by step.
-
-2. Analogy:
-   - Use clear real-world analogies.
-   - If information is unavailable, say:
-     "Information not available in the research paper."
+Include relevant formulas and real-world analogies.
 """,
-        input_variables=[
-            "paper_title",
-            "style_input",
-            "length_input"
-        ],
+        input_variables=["paper_title", "style", "length"],
         validate_template=True
     )
 
-    prompt = prompt_template.invoke({
+    prompt = template.invoke({
         "paper_title": paper_title,
-        "style_input": style_input,
-        "length_input": length_input
+        "style": style,
+        "length": length
     })
 
     return model.invoke(prompt)
 
 
-st.header("Research Assistant")
-
 paper_title = st.selectbox(
-    "Select a paper title:",
-    [
-        "AI in Healthcare",
-        "Climate Change Impacts",
-        "Blockchain for Security",
-        "Deep Learning Applications",
-        "Renewable Energy Solutions"
-    ]
+    "Paper title",
+    ["AI in Healthcare", "Climate Change", "Deep Learning"]
 )
 
-style_input = st.selectbox(
-    "Select a style:",
-    ["Formal", "Informal", "Technical", "Code oriented", "Mathematical"]
+style = st.selectbox(
+    "Style",
+    ["Formal", "Informal", "Technical", "Mathematical"]
 )
 
-length_input = st.selectbox(
-    "Select a response length:",
-    ["Short (1-2 paragraphs)", "Medium (3-5 paragraphs)", "Long"]
+length = st.selectbox(
+    "Length",
+    ["Short", "Medium", "Long"]
 )
 
 if st.button("Summarize"):
-    st.write(dynamic_prompt(paper_title, style_input, length_input))
+    st.write(summarize_paper(paper_title, style, length))
 ```
 
-## 05.3 Save a prompt: `03_prompt_generator.py`
+**Placeholder:** `{paper_title}` jese template variables jo runtime par real values se replace hotay hain.
 
-`PromptTemplate.save()` stores the template as JSON.
+**validate_template=True:** Check karta hai ke template variables aur `input_variables` matching hain.
+
+## Prompt save karna: `03_prompt_generator.py`
+
+### Yeh code kia karta hai?
+
+Reusable prompt template ko JSON file mein save karta hai.
 
 ```python
 from langchain_core.prompts import PromptTemplate
 
 prompt_template = PromptTemplate(
     template="""
-Please summarize the research paper titled '{paper_title}'.
+Summarize '{paper_title}'.
 
-Explanation style: {style_input}
-Explanation length: {length_input}
-
-Include relevant mathematical details and clear analogies.
+Style: {style_input}
+Length: {length_input}
 """,
     input_variables=[
         "paper_title",
@@ -513,66 +636,47 @@ prompt_template.save("prompt.json")
 print("Prompt saved successfully")
 ```
 
-The result is stored in `05_prompts/prompt.json`.
+**Reusable prompt:** Bar bar same instruction structure use karne ke liye alag file mein save kiya gaya template.
 
-## 05.4 Reuse a saved prompt: `03_prompt_reuse.py`
+## Saved prompt reuse: `03_prompt_reuse.py`
 
-`load_prompt()` loads and fills a previously saved JSON prompt.
+### Yeh code kia karta hai?
+
+`prompt.json` load karta hai aur JSON template mein dynamic values fill karta hai.
 
 ```python
 import os
 from dotenv import load_dotenv
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.prompts import load_prompt
-import streamlit as st
 
 load_dotenv()
 
-
-def dynamic_prompt(paper_title, style_input, length_input):
-    model = ChatGoogleGenerativeAI(
-        model="gemini-2.5-flash",
-        api_key=os.getenv("GEMINI_API_KEY"),
-        temperature=0.1
-    )
-
-    prompt = load_prompt("prompt.json")
-
-    final_prompt = prompt.invoke({
-        "paper_title": paper_title,
-        "style_input": style_input,
-        "length_input": length_input
-    })
-
-    return model.invoke(final_prompt)
-
-
-st.header("Research Assistant")
-
-paper_title = st.selectbox(
-    "Select a paper title:",
-    ["AI in Healthcare", "Climate Change Impacts",
-     "Blockchain for Security", "Deep Learning Applications",
-     "Renewable Energy Solutions"]
+model = ChatGoogleGenerativeAI(
+    model="gemini-2.5-flash",
+    api_key=os.getenv("GEMINI_API_KEY"),
+    temperature=0.1
 )
 
-style_input = st.selectbox(
-    "Select a style:",
-    ["Formal", "Informal", "Technical", "Code oriented", "Mathematical"]
-)
+prompt_template = load_prompt("prompt.json")
 
-length_input = st.selectbox(
-    "Select a response length:",
-    ["Short", "Medium", "Long"]
-)
+prompt = prompt_template.invoke({
+    "paper_title": "AI in Healthcare",
+    "style_input": "Technical",
+    "length_input": "Medium"
+})
 
-if st.button("Summarize"):
-    st.write(dynamic_prompt(paper_title, style_input, length_input))
+response = model.invoke(prompt)
+print(response.content)
 ```
 
-## 05.5 Terminal chat loop: `04_simple_chatbot.py`
+`load_prompt()` saved template ko dobara project mein use karta hai.
 
-This example manually stores every user and AI message in a list.
+## Terminal chatbot: `04_simple_chatbot.py`
+
+### Yeh code kia karta hai?
+
+Terminal se continuous conversation leta hai aur user/AI messages ko Python list mein store karta hai.
 
 ```python
 import os
@@ -602,11 +706,13 @@ while True:
     print("AI:", response.content)
 ```
 
-This is basic memory. Messages are kept only while the program is running.
+Yeh **in-memory history** hai: Program band honay par history khatam ho jati hai.
 
-## 05.6 Typed chat messages: `05_chat_messages_type.py`
+## Chat message types: `05_chat_messages_type.py`
 
-LangChain provides specific message classes for role-based chat history.
+### Yeh code kia karta hai?
+
+Plain strings ke bajaye LangChain ke role-based message objects use karta hai.
 
 ```python
 import os
@@ -631,26 +737,27 @@ messages = [
         content="You are a helpful assistant. Answer briefly."
     ),
     HumanMessage(
-        content="What is the difference between supervised and unsupervised learning?"
+        content="Difference between supervised and unsupervised learning?"
     )
 ]
 
 response = model.invoke(messages)
-
 messages.append(AIMessage(content=response.content))
 
-print(messages)
+print(response.content)
 ```
 
-### Message roles
+**Message types:**
 
-- `SystemMessage`: Defines behavior and rules.
-- `HumanMessage`: Represents user input.
-- `AIMessage`: Represents model output.
+- `SystemMessage`: Model ke behavior aur rules
+- `HumanMessage`: User ka message
+- `AIMessage`: Model ka previous response
 
-## 05.7 Chat prompt template: `06_chat_prompt_tempelate.py`
+## Chat prompt template: `06_chat_prompt_tempelate.py`
 
-`ChatPromptTemplate` combines system and human messages.
+### Yeh code kia karta hai?
+
+System aur human roles ko ek reusable chat template mein combine karta hai.
 
 ```python
 import os
@@ -668,8 +775,7 @@ model = ChatGoogleGenerativeAI(
 
 chat_template = ChatPromptTemplate([
     ("system", "You are a helpful {domain} expert."),
-    ("human",
-     "Explain {topic} in detail with real-world applications.")
+    ("human", "Explain {topic} with real-world examples.")
 ])
 
 prompt = chat_template.invoke({
@@ -681,9 +787,13 @@ response = model.invoke(prompt)
 print(response.content)
 ```
 
-## 05.8 Conversation history placeholder: `07_chat_conversation_messagePlaceholder.py`
+**ChatPromptTemplate:** Chat conversation ka complete prompt format define karta hai.
 
-`MessagesPlaceholder` inserts previous conversation messages at a specific position.
+## Conversation history placeholder: `07_chat_conversation_messagePlaceholder.py`
+
+### Yeh code kia karta hai?
+
+Purani conversation ko system prompt aur current user question ke darmiyan insert karta hai.
 
 ```python
 import os
@@ -703,7 +813,7 @@ model = ChatGoogleGenerativeAI(
 )
 
 prompt_template = ChatPromptTemplate([
-    ("system", "You are a helpful customer support agent."),
+    ("system", "You are a customer support agent."),
     MessagesPlaceholder(variable_name="chat_history"),
     ("human", "{user_query}")
 ])
@@ -715,24 +825,42 @@ with open("05_prompts/07_chat_history.txt", "r") as file:
 
 prompt = prompt_template.invoke({
     "chat_history": chat_history,
-    "user_query": "How many days will it take to receive my order?"
+    "user_query": "How many days will delivery take?"
 })
 
 response = model.invoke(prompt)
 print(response.content)
 ```
 
-In production, chat history should come from a database or session store, not only a text file.
+**MessagesPlaceholder:** Template ke andar dynamic chat history ki position reserve karta hai.
 
 ---
 
-# 06. Structured output
+# Structured output
 
-Structured output makes an LLM return data with a fixed shape instead of only free text.
+Structured output se model free text ke bajaye fixed fields aur format return karta hai.
+
+Example:
+
+```json
+{
+  "name": "Laptop",
+  "summary": "Good performance with weak speakers",
+  "sentiment": "negative"
+}
+```
+
+Structured output ke 3 common approaches hain:
+
+1. TypedDict
+2. Pydantic model
+3. JSON Schema
 
 ## TypedDict
 
-TypedDict represents a dictionary schema for static type checking.
+### Yeh code kia karta hai?
+
+Python dictionary ki keys aur data types define karta hai. Yeh type hinting deta hai; runtime validation automatically nahi karta.
 
 ```python
 from typing import TypedDict
@@ -753,9 +881,13 @@ person: Person = {
 print(person["name"])
 ```
 
-TypedDict is mainly for Python typing. Pydantic provides runtime validation.
+**TypedDict:** IDE aur static type checker ko structure batata hai.
 
-## Structured output using TypedDict
+## Gemini structured output: TypedDict
+
+### Yeh code kia karta hai?
+
+Review text ko fixed fields mein extract karta hai: product name, summary, sentiment, pros aur cons.
 
 ```python
 import os
@@ -776,12 +908,12 @@ class Review(TypedDict):
     product_name: Annotated[str, "Product name"]
     key_themes: Annotated[
         Optional[list[str]],
-        "Important topics in the review"
+        "Important review topics"
     ]
-    summary: Annotated[str, "Brief review summary"]
+    summary: Annotated[str, "Short review summary"]
     sentiment: Annotated[
         Literal["positive", "negative"],
-        "Overall review sentiment"
+        "Overall sentiment"
     ]
     pros: Annotated[
         Optional[list[str]],
@@ -804,9 +936,17 @@ print(response)
 print(response["sentiment"])
 ```
 
-## Pydantic model
+**Optional:** Field ki value ho bhi sakti hai aur missing bhi.
 
-Pydantic validates values at runtime.
+**Literal:** Field sirf listed values mein se ek hi accept karegi.
+
+**Annotated:** Field ke saath extra description add karta hai.
+
+## Pydantic basics
+
+### Yeh code kia karta hai?
+
+Student ka Pydantic model banata hai aur wrong ya invalid values ko runtime par validate karta hai.
 
 ```python
 from typing import Optional, Literal
@@ -828,7 +968,7 @@ class Student(BaseModel):
     cgpa: float = Field(
         gt=0,
         lt=4,
-        description="CGPA in the range of 0 to 4"
+        description="CGPA from 0 to 4"
     )
 
 
@@ -844,11 +984,22 @@ print(student.model_dump())
 print(student.model_dump_json())
 ```
 
-## Structured output using Pydantic
+**Pydantic:** Runtime par data shape aur data types validate karta hai.
+
+**Field(...):** Required field.
+
+**Field(default):** Optional ya default field.
+
+**EmailStr:** Email format validate karta hai.
+
+## Gemini structured output: Pydantic
+
+### Yeh code kia karta hai?
+
+Gemini se review extract karta hai aur response ko Pydantic object mein convert karta hai.
 
 ```python
 import os
-import json
 from typing import Optional, Literal
 from dotenv import load_dotenv
 from pydantic import BaseModel, Field
@@ -864,18 +1015,12 @@ model = ChatGoogleGenerativeAI(
 
 
 class Review(BaseModel):
-    product_name: str = Field(..., description="Product name")
-    key_themes: Optional[list[str]] = Field(
-        None,
-        description="Key topics"
-    )
-    summary: str = Field(..., description="Short summary")
-    sentiment: Literal["positive", "negative"] = Field(
-        ...,
-        description="Overall sentiment"
-    )
-    pros: Optional[list[str]] = Field(None, description="Pros")
-    cons: Optional[list[str]] = Field(None, description="Cons")
+    product_name: str
+    key_themes: Optional[list[str]] = None
+    summary: str
+    sentiment: Literal["positive", "negative"]
+    pros: Optional[list[str]] = None
+    cons: Optional[list[str]] = None
 
 
 structured_model = model.with_structured_output(Review)
@@ -887,10 +1032,18 @@ response = structured_model.invoke(
 
 print(response)
 print(response.model_dump())
-print(response.model_dump()["sentiment"])
+print(response.sentiment)
 ```
 
-## Structured output using JSON Schema
+**model_dump():** Pydantic object ko Python dictionary mein convert karta hai.
+
+**model_dump_json():** Pydantic object ko JSON string mein convert karta hai.
+
+## JSON Schema structured output
+
+### Yeh code kia karta hai?
+
+Python dictionary mein JSON Schema define karta hai aur model ko wahi structure mein answer dene ko kehta hai.
 
 ```python
 import os
@@ -919,14 +1072,6 @@ json_schema = {
         "sentiment": {
             "type": "string",
             "enum": ["positive", "negative"]
-        },
-        "pros": {
-            "type": ["array", "null"],
-            "items": {"type": "string"}
-        },
-        "cons": {
-            "type": ["array", "null"],
-            "items": {"type": "string"}
         }
     },
     "required": [
@@ -940,20 +1085,39 @@ json_schema = {
 structured_model = model.with_structured_output(json_schema)
 
 response = structured_model.invoke(
-    "The laptop is usable, but performance becomes slow with "
-    "multiple applications and the speakers are poor."
+    "The laptop is usable, but performance becomes slow "
+    "with multiple applications."
 )
 
 print(response)
 ```
 
+**JSON Schema:** JSON object ki keys, types aur required fields describe karta hai.
+
+**required:** In fields ka hona mandatory hai.
+
+**enum:** Sirf listed values allowed hain.
+
 ---
 
-# 07. Output parsers
+# Output parsers
 
-An output parser converts raw model output into a useful Python format.
+Output parser model ki raw output ko clean aur usable format mein convert karta hai.
 
-## String output parser with Gemini
+Common parsers:
+
+| Parser | Output |
+|---|---|
+| `StrOutputParser` | Plain text |
+| `JsonOutputParser` | Python dictionary |
+| `StructuredOutputParser` | Named fields |
+| `PydanticOutputParser` | Pydantic object |
+
+## `StrOutputParser` with Gemini
+
+### Yeh code kia karta hai?
+
+Pehli chain detailed definition banati hai, parser usay plain text mein convert karta hai, phir dusri chain 5-line summary banati hai.
 
 ```python
 import os
@@ -970,23 +1134,23 @@ model = ChatGoogleGenerativeAI(
     temperature=0.1
 )
 
-prompt1 = PromptTemplate(
-    template="Define {topic} in detail in technical terms.",
+definition_prompt = PromptTemplate(
+    template="Define {topic} in technical terms.",
     input_variables=["topic"]
 )
 
-prompt2 = PromptTemplate(
-    template="Create a 5-line summary of: {text}",
+summary_prompt = PromptTemplate(
+    template="Create a 5-line summary of:\n{text}",
     input_variables=["text"]
 )
 
 parser = StrOutputParser()
 
 chain = (
-    prompt1
+    definition_prompt
     | model
     | parser
-    | prompt2
+    | summary_prompt
     | model
     | parser
 )
@@ -994,9 +1158,13 @@ chain = (
 print(chain.invoke({"topic": "AI"}))
 ```
 
-`StrOutputParser` extracts clean text from an `AIMessage`.
+**Pipe `|`:** Ek component ka output aglay component ko bhejta hai.
 
-## String output parser with Hugging Face
+## `StrOutputParser` with Hugging Face
+
+### Yeh code kia karta hai?
+
+Hugging Face GPT-2 ko strings ke saath use karta hai aur result ko clean text mein return karta hai.
 
 ```python
 from transformers import pipeline
@@ -1005,7 +1173,6 @@ from langchain_core.prompts import PromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 
 generator = pipeline("text-generation", model="gpt2")
-
 llm = HuggingFacePipeline(pipeline=generator)
 
 template1 = PromptTemplate(
@@ -1014,7 +1181,7 @@ template1 = PromptTemplate(
 )
 
 template2 = PromptTemplate(
-    template="Make a 5-line summary of: {text}",
+    template="Make a 5-line summary of:\n{text}",
     input_variables=["text"]
 )
 
@@ -1032,9 +1199,11 @@ chain = (
 print(chain.invoke({"topic": "AI"}))
 ```
 
-## JSON output parser
+## `JsonOutputParser`
 
-`JsonOutputParser` tells the model to return JSON and converts the result into a Python dictionary.
+### Yeh code kia karta hai?
+
+Model se fictional person ka name, age aur city JSON format mein mangta hai aur output ko Python dictionary mein convert karta hai.
 
 ```python
 import os
@@ -1061,7 +1230,8 @@ Give me the name, age, and city of a fictional person.
 """,
     input_variables=[],
     partial_variables={
-        "format_instructions": parser.get_format_instructions()
+        "format_instructions":
+            parser.get_format_instructions()
     }
 )
 
@@ -1072,9 +1242,13 @@ print(result)
 print(type(result))
 ```
 
-## Structured output parser
+**get_format_instructions():** Parser ko model ko JSON format samjhanay ke instructions banata hai.
 
-`StructuredOutputParser` creates parser instructions from named response schemas.
+## `StructuredOutputParser`
+
+### Yeh code kia karta hai?
+
+Response ke named fields define karta hai aur model ko un fields mein answer dene ko kehta hai.
 
 ```python
 import os
@@ -1095,18 +1269,9 @@ model = ChatGoogleGenerativeAI(
 )
 
 schemas = [
-    ResponseSchema(
-        name="Fact_1",
-        description="First fact about Python"
-    ),
-    ResponseSchema(
-        name="Fact_2",
-        description="Second fact about Python"
-    ),
-    ResponseSchema(
-        name="Fact_3",
-        description="Third fact about Python"
-    )
+    ResponseSchema(name="Fact_1", description="First Python fact"),
+    ResponseSchema(name="Fact_2", description="Second Python fact"),
+    ResponseSchema(name="Fact_3", description="Third Python fact")
 ]
 
 parser = StructuredOutputParser.from_response_schemas(schemas)
@@ -1115,17 +1280,23 @@ template = PromptTemplate(
     template="Give 3 facts about {topic}.\n{format_instructions}",
     input_variables=["topic"],
     partial_variables={
-        "format_instructions": parser.get_format_instructions()
+        "format_instructions":
+            parser.get_format_instructions()
     }
 )
 
 chain = template | model | parser
 
-result = chain.invoke({"topic": "Python programming"})
-print(result)
+print(chain.invoke({"topic": "Python programming"}))
 ```
 
-## Pydantic output parser
+**ResponseSchema:** Ek expected output field aur uski description define karta hai.
+
+## `PydanticOutputParser`
+
+### Yeh code kia karta hai?
+
+Model output ko Pydantic `Person` model ke according validate aur parse karta hai.
 
 ```python
 import os
@@ -1145,39 +1316,54 @@ model = ChatGoogleGenerativeAI(
 
 
 class Person(BaseModel):
-    name: str = Field(..., description="The person's name")
-    age: int = Field(..., description="The person's age")
-    email: EmailStr = Field(..., description="The person's email")
+    name: str = Field(..., description="Person name")
+    age: int = Field(..., description="Person age")
+    email: EmailStr = Field(..., description="Valid email")
 
 
 parser = PydanticOutputParser(pydantic_object=Person)
 
 template = PromptTemplate(
     template="""
-Give me the name, age, and email of a fictional {details}.
+Give the name, age, and email of a fictional person.
 
 {format_instructions}
 """,
-    input_variables=["details"],
+    input_variables=[],
     partial_variables={
-        "format_instructions": parser.get_format_instructions()
+        "format_instructions":
+            parser.get_format_instructions()
     }
 )
 
 chain = template | model | parser
 
-result = chain.invoke({"details": "person"})
+result = chain.invoke({})
 print(result)
 print(result.name)
 ```
 
 ---
 
-# 08. Chains
+# Chains
+
+Chain ek workflow hai jis mein model, prompt, parser aur doosray components pipe operator se connected hotay hain.
+
+## Chain types
+
+| Chain type | Use |
+|---|---|
+| Simple | Ek prompt aur ek model call |
+| Sequential | Output aglay step ko input jata hai |
+| Parallel | Multiple independent steps ek saath chalti hain |
+| Conditional | Result ke mutabiq specific branch chalti hai |
+| Retrieval QA | Retrieved documents ke context se answer banata hai |
 
 ## Simple chain
 
-A simple chain connects a prompt, model, and parser.
+### Yeh code kia karta hai?
+
+Prompt se topic leta hai, model se 3 facts mangta hai aur result ko plain text mein return karta hai.
 
 ```python
 import os
@@ -1200,7 +1386,6 @@ model = ChatGoogleGenerativeAI(
 )
 
 parser = StrOutputParser()
-
 chain = prompt | model | parser
 
 result = chain.invoke({"topic": "AI"})
@@ -1209,9 +1394,19 @@ print(result)
 chain.get_graph().print_ascii()
 ```
 
+**Graph:** Chain ke components aur data flow ko visual text diagram mein show karta hai.
+
+Flow:
+
+```text
+topic -> prompt -> model -> parser -> text
+```
+
 ## Sequential chain
 
-The output of one stage becomes input to the next stage.
+### Yeh code kia karta hai?
+
+Pehla step topic ki detailed explanation banata hai. Us output ko dusray prompt mein pass kiya jata hai aur summary banai jati hai.
 
 ```python
 import os
@@ -1228,33 +1423,44 @@ model = ChatGoogleGenerativeAI(
     temperature=0.1
 )
 
-prompt1 = PromptTemplate(
-    template="Explain {topic} in detail and provide 3 examples.",
+explanation_prompt = PromptTemplate(
+    template="Explain {topic} in detail and give 3 examples.",
     input_variables=["topic"]
 )
 
-prompt2 = PromptTemplate(
+summary_prompt = PromptTemplate(
     template="Summarize this text in 5 points:\n{text}",
     input_variables=["text"]
 )
 
 parser = StrOutputParser()
 
-chain = prompt1 | model | parser | prompt2 | model | parser
+chain = (
+    explanation_prompt
+    | model
+    | parser
+    | summary_prompt
+    | model
+    | parser
+)
 
-result = chain.invoke({"topic": "Artificial Intelligence"})
-print(result)
+print(chain.invoke({"topic": "Artificial Intelligence"}))
 ```
 
-Flow:
+**Sequential chain:** Har step apne previous step ka result use karta hai.
 
 ```text
-topic -> detailed explanation -> summarization -> final result
+topic
+-> detailed explanation
+-> summary
+-> final answer
 ```
 
 ## Parallel chain
 
-`RunnableParallel` runs independent chains at the same time and combines their results.
+### Yeh code kia karta hai?
+
+Notes aur quiz questions ko separate branches mein ek saath generate karta hai, phir dono ko merge karta hai.
 
 ```python
 import os
@@ -1319,9 +1525,19 @@ chain = parallel | final_prompt | model3 | parser
 print(chain.invoke({"topic": "Python programming"}))
 ```
 
+**RunnableParallel:** Independent steps ko ek saath run karta hai.
+
+**Parallel chain kab use karein?**
+
+- Notes aur quiz separate generate karne hon
+- Multiple summaries ek saath banana hon
+- Same input par multiple independent analysis hon
+
 ## Conditional chain
 
-`RunnableBranch` sends input to a branch based on a condition.
+### Yeh code kia karta hai?
+
+Pehlay text ko positive ya negative classify karta hai. Result ke hisaab se positive ya negative feedback chain select karta hai.
 
 ```python
 import os
@@ -1334,7 +1550,10 @@ from langchain_core.output_parsers import (
     PydanticOutputParser,
     StrOutputParser
 )
-from langchain_core.runnables import RunnableBranch, RunnableLambda
+from langchain_core.runnables import (
+    RunnableBranch,
+    RunnableLambda
+)
 
 load_dotenv()
 
@@ -1346,10 +1565,7 @@ model = ChatGoogleGenerativeAI(
 
 
 class ClassificationResult(BaseModel):
-    sentiment: Literal["positive", "negative"] = Field(
-        ...,
-        description="Review sentiment"
-    )
+    sentiment: Literal["positive", "negative"]
 
 
 classification_parser = PydanticOutputParser(
@@ -1371,16 +1587,16 @@ Text: {text}
 )
 
 positive_prompt = PromptTemplate(
-    template="Write a 2-sentence response to positive feedback: {text}",
+    template="Reply to this positive feedback in 2 sentences:\n{text}",
     input_variables=["text"]
 )
 
 negative_prompt = PromptTemplate(
-    template="Write a 2-sentence response to negative feedback: {text}",
+    template="Reply to this negative feedback in 2 sentences:\n{text}",
     input_variables=["text"]
 )
 
-parser = StrOutputParser()
+text_parser = StrOutputParser()
 
 classification_chain = (
     classification_prompt
@@ -1388,8 +1604,8 @@ classification_chain = (
     | classification_parser
 )
 
-positive_chain = positive_prompt | model | parser
-negative_chain = negative_prompt | model | parser
+positive_chain = positive_prompt | model | text_parser
+negative_chain = negative_prompt | model | text_parser
 
 branch = RunnableBranch(
     (
@@ -1407,16 +1623,30 @@ branch = RunnableBranch(
 
 chain = classification_chain | branch
 
-result = chain.invoke({
+print(chain.invoke({
     "text": "This is a terrible phone. The experience was bad."
-})
+}))
+```
 
-print(result)
+**RunnableBranch:** Result ke condition ke mutabiq next chain select karta hai.
+
+**Lambda:** Inline function jo condition ya simple transformation perform karti hai.
+
+Flow:
+
+```text
+text
+-> classify
+-> positive? positive response
+-> negative? negative response
+-> otherwise fallback
 ```
 
 ## Retrieval QA chain
 
-This chain loads a PDF, splits it into chunks, creates embeddings, stores vectors in FAISS, retrieves relevant chunks, and answers a query.
+### Yeh code kia karta hai?
+
+PDF load karta hai, text ko chunks mein split karta hai, FAISS vector store banata hai aur relevant context se user ke sawal ka answer deta hai.
 
 ```python
 import os
@@ -1467,25 +1697,39 @@ qa_chain = RetrievalQA.from_chain_type(
     retriever=retriever
 )
 
-query = "What is the main topic of the document?"
+answer = qa_chain.invoke(
+    "What is the main topic of the document?"
+)
 
-answer = qa_chain.invoke(query)
 print(answer)
 ```
 
-# Learning sequence
+**FAISS:** Fast vector similarity search library.
+
+**chunk_overlap:** Adjacent chunks ke darmiyan shared text ki size.
+
+**k=5:** Query ke liye top 5 most relevant chunks return karega.
+
+---
+
+# Study order
+
+Beginners ke liye recommended order:
 
 ```text
-API setup
--> Hugging Face models
+Environment setup
+-> Gemini API
+-> Hugging Face
 -> Embeddings
 -> Document similarity
+-> RAG basics
 -> Prompts
+-> Chat message types
 -> Structured output
 -> Output parsers
--> Simple chains
--> Sequential chains
--> Parallel chains
--> Conditional chains
+-> Simple chain
+-> Sequential chain
+-> Parallel chain
+-> Conditional chain
 -> Retrieval QA
 ```
