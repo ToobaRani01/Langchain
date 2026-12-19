@@ -1,14 +1,5 @@
 # LangChain Practical Guide
 
-Ye guide LangChain ke real Python examples ko simple Roman Urdu aur easy English mein explain karti hai.
-
-Har section mein roughly ye pattern hai:
-
-1. Topic kia hai?
-2. Code kia karta hai?
-3. Code example
-4. Important terms
-5. Common use case
 
 ## Index
 
@@ -55,7 +46,7 @@ Har section mein roughly ye pattern hai:
   - Parallel chain
   - Conditional chain
   - Retrieval QA chain
-- [Study order](#study-order)
+
 
 ---
 
@@ -1711,25 +1702,3 @@ print(answer)
 **k=5:** Query ke liye top 5 most relevant chunks return karega.
 
 ---
-
-# Study order
-
-Beginners ke liye recommended order:
-
-```text
-Environment setup
--> Gemini API
--> Hugging Face
--> Embeddings
--> Document similarity
--> RAG basics
--> Prompts
--> Chat message types
--> Structured output
--> Output parsers
--> Simple chain
--> Sequential chain
--> Parallel chain
--> Conditional chain
--> Retrieval QA
-```
