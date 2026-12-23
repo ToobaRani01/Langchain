@@ -46,6 +46,13 @@
   - Parallel chain
   - Conditional chain
   - Retrieval QA chain
+- [Runnables](#runnables)
+  - Runnable basics
+  - Runnable Sequence
+  - Runnable Passthrough
+  - Runnable Parallel
+  - Runnable Lambda
+  - Runnable Branch
 
 
 ---
@@ -1702,3 +1709,303 @@ print(answer)
 **k=5:** Query ke liye top 5 most relevant chunks return karega.
 
 ---
+
+# Runnables
+
+## Runnable kia hai?
+
+Runnable LangChain ka reusable workflow component hai. Har runnable ka common interface hota hai aur `invoke()`, `batch()` aur `stream()` jese methods use kiye ja sakte hain.
+
+Common runnable components:
+
+- `PromptTemplate`: User input ko prompt mein format karta hai.
+- `ChatModel`: Prompt receive karke model response return karta hai.
+- `OutputParser`: Model response ko required format mein convert karta hai.
+- `RunnableSequence`: Steps ko order mein execute karta hai.
+- `RunnablePassthrough`: Input ko unchanged forward karta hai.
+- `RunnableParallel`: Independent branches ko same time par execute karta hai.
+- `RunnableLambda`: Python function ko runnable bana deta hai.
+- `RunnableBranch`: Condition ke mutabiq alag runnable select karta hai.
+
+```python
+from langchain_core.runnables import Runnable
+
+class MultiplyByTwo(Runnable):
+    def invoke(self, input_data, config=None):
+        return input_data * 2
+
+runnable = MultiplyByTwo()
+print(runnable.invoke(5))  # 10
+```
+
+**Pipe operator:** LangChain mein `|` runnable components ko sequence mein connect karta hai.
+
+```text
+input -> PromptTemplate -> Model -> OutputParser -> output
+```
+
+---
+
+## RunnableSequence
+
+`RunnableSequence` multiple runnables ko ek ordered chain mein chalaata hai. Har step ka output aglay step ka input banata hai.
+
+```python
+import os
+from dotenv import load_dotenv
+from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_core.prompts import PromptTemplate
+from langchain_core.output_parsers import StrOutputParser
+from langchain_core.runnables import RunnableSequence
+
+load_dotenv()
+
+model = ChatGoogleGenerativeAI(
+    model="gemini-2.5-flash",
+    api_key=os.getenv("GEMINI_API_KEY"),
+    temperature=0.2
+)
+
+prompt = PromptTemplate(
+    template="Write a poem about {topic}",
+    input_variables=["topic"]
+)
+
+parser = StrOutputParser()
+
+chain = RunnableSequence(prompt, model, parser)
+# Pipe syntax bhi use kiya ja sakta hai:
+# chain = prompt | model | parser
+
+print(chain.invoke({"topic": "Nature"}))
+```
+
+**Sequence flow:**
+
+```text
+{"topic": "Nature"}
+-> format prompt
+-> Gemini model
+-> string output
+```
+
+---
+
+## RunnablePassthrough
+
+`RunnablePassthrough` input ko bina change kiye aagay pass karta hai. `RunnableParallel` ke saath original input aur transformed output ko dono rakhne ke liye useful hai.
+
+```python
+from langchain_core.runnables import RunnablePassthrough
+
+passthrough = RunnablePassthrough()
+
+print(passthrough.invoke("Hello"))
+# Hello
+
+print(passthrough.invoke({"topic": "AI"}))
+# {"topic": "AI"}
+```
+
+---
+
+## RunnableParallel
+
+`RunnableParallel` ek hi input par multiple branches ko ek saath run karta hai aur result ko dictionary mein return karta hai.
+
+```python
+import os
+from dotenv import load_dotenv
+from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_core.prompts import PromptTemplate
+from langchain_core.output_parsers import StrOutputParser
+from langchain_core.runnables import (
+    RunnableParallel,
+    RunnablePassthrough
+)
+
+load_dotenv()
+
+model1 = ChatGoogleGenerativeAI(
+    model="gemini-2.5-flash",
+    api_key=os.getenv("GEMINI_API_KEY"),
+    temperature=0.2
+)
+
+model2 = ChatGoogleGenerativeAI(
+    model="gemini-2.5-flash",
+    api_key=os.getenv("GEMINI_API_KEY"),
+    temperature=0.2
+)
+
+essay_prompt = PromptTemplate(
+    template="Write a short essay on {topic}",
+    input_variables=["topic"]
+)
+
+mcq_prompt = PromptTemplate(
+    template="Write 10 MCQs on {topic}",
+    input_variables=["topic"]
+)
+
+parser = StrOutputParser()
+
+parallel_chain = RunnableParallel({
+    "original_input": RunnablePassthrough(),
+    "essay": essay_prompt | model1 | parser,
+    "mcqs": mcq_prompt | model2 | parser
+})
+
+result = parallel_chain.invoke({"topic": "Artificial Intelligence"})
+print(result["original_input"])
+print(result["essay"])
+print(result["mcqs"])
+```
+
+**Note:** Parallel branches independently execute hoti hain. Branches ka result keys ke naam se dictionary mein milta hai.
+
+---
+
+## RunnableLambda
+
+`RunnableLambda` normal Python function ko LangChain runnable mein convert karta hai. Yeh text transformation, counting, validation aur data extraction ke liye useful hai.
+
+```python
+from langchain_core.runnables import RunnableLambda
+
+def word_counter(text):
+    return len(text.split())
+
+word_count_runnable = RunnableLambda(word_counter)
+
+print(word_count_runnable.invoke("LangChain makes AI workflows reusable"))
+# 6
+```
+
+### RunnableLambda ke saath joke aur word count
+
+```python
+import os
+from dotenv import load_dotenv
+from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_core.prompts import PromptTemplate
+from langchain_core.output_parsers import StrOutputParser
+from langchain_core.runnables import (
+    RunnableLambda,
+    RunnableParallel,
+    RunnablePassthrough,
+    RunnableSequence
+)
+
+load_dotenv()
+
+model = ChatGoogleGenerativeAI(
+    model="gemini-2.5-flash",
+    api_key=os.getenv("GEMINI_API_KEY"),
+    temperature=0.3
+)
+
+prompt = PromptTemplate(
+    template="Write a joke about {topic}",
+    input_variables=["topic"]
+)
+
+parser = StrOutputParser()
+
+def word_counter(text):
+    return len(text.split())
+
+joke_chain = RunnableSequence(prompt, model, parser)
+
+result_chain = RunnableParallel({
+    "joke": RunnablePassthrough(),
+    "word_count": RunnableLambda(word_counter)
+})
+
+final_chain = RunnableSequence(joke_chain, result_chain)
+
+result = final_chain.invoke({"topic": "AI"})
+print(result["joke"])
+print("Word count:", result["word_count"])
+```
+
+Flow:
+
+```text
+topic
+-> joke generate
+-> original joke aur word count parallel mein process
+-> {"joke": ..., "word_count": ...}
+```
+
+---
+
+## RunnableBranch
+
+`RunnableBranch` condition ke hisaab se pehla matching runnable execute karta hai. Last runnable fallback hota hai.
+
+```python
+import os
+from dotenv import load_dotenv
+from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_core.runnables import (
+    RunnableBranch,
+    RunnablePassthrough,
+    RunnableSequence
+)
+from langchain_core.prompts import PromptTemplate
+from langchain_core.output_parsers import StrOutputParser
+
+load_dotenv()
+
+model = ChatGoogleGenerativeAI(
+    model="gemini-2.5-flash",
+    api_key=os.getenv("GEMINI_API_KEY"),
+    temperature=0.2
+)
+
+summarize_prompt = PromptTemplate(
+    template="Summarize this text in 3 points:\n{text}",
+    input_variables=["text"]
+)
+
+# model aur parser ko apni application ke mutabiq set karein
+summarize_chain = summarize_prompt | model | StrOutputParser()
+
+branch_chain = RunnableBranch(
+    (
+        lambda text: len(text.split()) > 100,
+        summarize_chain
+    ),
+    RunnablePassthrough()
+)
+
+result = branch_chain.invoke("A long report text ...")
+print(result)
+```
+
+**RunnableBranch rules:**
+
+- Har `(condition, runnable)` pair ko top se bottom check kiya jata hai.
+- Pehla condition `True` ho to uska runnable execute hota hai.
+- Baqi branches check nahi hoti.
+- Last runnable fallback hota hai aur condition nahi leta.
+
+---
+
+## Kab konsa runnable use karein?
+
+| Requirement | Runnable |
+|---|---|
+| Steps ko order mein run karna | `RunnableSequence` |
+| Input ko unchanged pass karna | `RunnablePassthrough` |
+| Multiple independent tasks ek saath run karna | `RunnableParallel` |
+| Python function ko chain mein lagana | `RunnableLambda` |
+| Condition ke hisaab se branch select karna | `RunnableBranch` |
+
+**Rules to remember:**
+
+- `invoke()` ek input deta hai aur ek output return karta hai.
+- `batch()` ek saath multiple inputs process karta hai.
+- `stream()` step-by-step ya token-by-token output deta hai.
+- `RunnableLambda` mein pure aur predictable functions use karna best hai.
